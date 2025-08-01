@@ -1,0 +1,142 @@
+-- Section A: Easy: 
+-- Q1. List the full name, and email address of all customers, sorted alphabetically by last
+--name.
+SELECT c.FirstName, c.LastName, c.Email
+FROM Customer c
+ORDER BY c.LastName ASC;
+
+-- Q2. Show the names of all tracks that cost more than $0.99.
+SELECT t.Name, t.UnitPrice AS "Cost"
+FROM Track t
+WHERE t.UnitPrice > 0.99;
+
+-- Q3. Display the top 10 longest tracks by duration (milliseconds).
+SELECT t.Name, t.Milliseconds AS "Track Duration"
+FROM Track t
+ORDER BY t.Milliseconds DESC
+LIMIT 10;
+
+-- Q4. Find all invoices where the billing city is 'London'.
+SELECT i.InvoiceId, i.BillingCity
+FROM Invoice i
+WHERE i.BillingCity IS "London";
+
+
+-- Q5. List all unique countries where customers are located.
+SELECT c.FirstName, c.LastName, c.Country
+FROM Customer c
+GROUP BY c.Country;
+
+--Q6. Find all customers whose first name starts with the letter 'M'.
+SELECT c.FirstName, c.LastName
+FROM Customer c
+WHERE c.FirstName LIKE "%M%";
+
+-- Q7. List all employees who do not have a "ReportsTo" manager (i.e., the ReportsTo field
+--is NULL).
+--SELECT e.LastName, e.FirstName, e.ReportsTo
+--FROM Employee e
+--WHERE 
+
+--8. Calculate the total number of invoices in the database.
+SELECT COUNT(*) AS "No. of Invoice"
+FROM Invoice i;
+
+--9. Find the average, highest, and lowest total amount for all invoices.
+SELECT ROUND(AVG(i.Total), 2) AS "Average", MAX(i.Total) AS "Highest Amount", MIN(i.Total) AS "Lowest Amount"
+FROM Invoice i;
+
+--10. Count the number of tracks for each composer, showing only composers with more than 10 tracks.
+SELECT t.Composer, t.TrackId
+FROM Track t; 
+
+--11. Show the total revenue (sum of invoice totals) for each country.
+SELECT SUM(i.Total) AS "Total Revenue", i.BillingCountry AS "Country"
+FROM Invoice i
+GROUP BY "Country"
+ORDER BY "Country" DESC;
+
+--12. List the first and last names of each customer along with their corresponding invoice IDs.
+SELECT c.FirstName, c.LastName, i.InvoiceId
+FROM Customer c
+JOIN Invoice i ON c.CustomerId = i.CustomerId
+GROUP BY c.CustomerId;
+
+
+--13. Using a LEFT JOIN, list all artists and the titles of their albums. Include artists who do not have any albums.
+SELECT a.Name, a2.Title
+FROM Artist a 
+LEFT JOIN Album a2 ON a.ArtistId = a2.ArtistId
+GROUP BY a.ArtistId;
+
+--14. Show the title of each album and the number of tracks it contains.
+SELECT a.Title AS "Album Title", COUNT(t.Name) AS "Number of Track"
+FROM Album a 
+JOIN Track t ON a.AlbumId = t.AlbumId
+GROUP BY a.AlbumId
+ORDER BY "Number of Track" DESC;
+
+--15. Find all countries that have more than 5 invoices.
+SELECT i.BillingCountry AS "Country", COUNT(il.Quantity) AS "Number of Invoice"
+FROM Invoice i 
+JOIN InvoiceLine il ON i.InvoiceId = il.InvoiceId 
+GROUP BY i.BillingCountry
+HAVING "Number of Invoice" > 5
+ORDER BY "Number of Invoice" DESC;
+
+SELECT i.BillingCountry AS "Country", COUNT(*) AS "Number of Invoice"
+FROM Invoice i 
+GROUP BY i.BillingCountry
+HAVING "Number of Invoice" > 5
+ORDER BY "Number of Invoice" DESC;
+
+Section C: Hard (5 Questions)
+This section requires combining multiple concepts, including multi-table joins and
+subqueries, to solve complex problems.
+16. List the names of all tracks that have been purchased by customers in 'Canada'.
+Each track name should only appear once.
+17. Find all invoices whose total amount is greater than the average total of all invoices.
+18. Find the artist who has the most albums in the database. Display the artist's name
+and their album count.
+19. For each music genre, show the genre name and the total revenue generated from
+tracks in that genre.
+20. Create a view named CustomerSpending that shows each customer's first name,
+last name, country, and the total amount of money they have spent. After creating
+the view, write a query to select all data from it for customers from 'USA'.
+
+WITH CustomerSpending AS (
+    -- Step 1: Calculate total spending for each customer
+    SELECT
+        c.CustomerId,
+        c.FirstName,
+        c.LastName,
+        c.Country,
+        SUM(i.Total) AS TotalSpent
+    FROM
+        customers c
+    JOIN
+        invoices i ON c.CustomerId = i.CustomerId
+    GROUP BY
+        c.CustomerId, c.FirstName, c.LastName, c.Country
+),
+RankedCustomers AS (
+    -- Step 2: Rank customers based on their spending
+    SELECT
+        CustomerId,
+        FirstName,
+        LastName,
+        Country,
+        TotalSpent,
+        DENSE_RANK() OVER (ORDER BY TotalSpent DESC) AS SpendingRank
+    FROM
+        CustomerSpending
+)
+-- Step 3: Select the top 5 ranked customers
+SELECT
+    FirstName || ' ' || LastName AS FullName, -- Concatenation varies by SQL dialect
+    Country,
+    TotalSpent
+FROM
+    RankedCustomers
+WHERE
+    SpendingRank <= 5;
